@@ -1,0 +1,142 @@
+// Salin seluruh kode ini ke https://dbdiagram.io/d untuk melihat visualisasi ERD dan mengekspor ke PNG/PDF
+
+Project rs_klinik_sentosa {
+  database_type: 'MySQL'
+  Note: 'Sistem Basis Data Rumah Sakit / Klinik Terintegrasi - Klinik Sehat Sentosa'
+}
+
+Table poliklinik {
+  id_poliklinik int [pk, increment]
+  kode_poli varchar(10) [unique, not null]
+  nama_poli varchar(100) [not null]
+  lokasi_lantai int [not null]
+  kuota_harian int [not null, default: 30]
+}
+
+Table dokter {
+  id_dokter int [pk, increment]
+  nip varchar(20) [unique, not null]
+  nama_dokter varchar(100) [not null]
+  spesialisasi varchar(80) [not null]
+  no_str varchar(30) [unique, not null]
+  tarif_konsultasi decimal(12,2) [not null]
+  id_poliklinik int [not null, ref: > poliklinik.id_poliklinik]
+  id_dokter_supervisor int [null, ref: > dokter.id_dokter]
+}
+
+Table pasien {
+  id_pasien int [pk, increment]
+  no_rm varchar(15) [unique, not null]
+  nik char(16) [unique, not null]
+  nama_lengkap varchar(100) [not null]
+  tanggal_lahir date [not null]
+  jenis_kelamin enum('L','P') [not null]
+  golongan_darah enum('A','B','AB','O','TIDAK_TAHU') [default: 'TIDAK_TAHU']
+  alamat text [not null]
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+}
+
+Table pasien_telepon {
+  id_pasien int [pk, ref: > pasien.id_pasien]
+  no_telepon varchar(20) [pk]
+  jenis_telepon enum('PRIBADI','KANTOR','WHATSAPP') [default: 'PRIBADI']
+  Note: 'Pemetaan atribut multivalued no_telepon dari entitas Pasien'
+}
+
+Table kontak_darurat {
+  id_pasien int [pk, ref: > pasien.id_pasien]
+  urutan_kontak int [pk]
+  nama_kontak varchar(100) [not null]
+  hubungan varchar(40) [not null]
+  no_telepon varchar(20) [not null]
+  Note: 'Entitas lemah (Weak Entity) yang bergantung pada entitas Pasien'
+}
+
+Table kartu_asuransi {
+  id_kartu int [pk, increment]
+  id_pasien int [unique, not null, ref: - pasien.id_pasien]
+  nama_provider varchar(80) [not null]
+  no_polis varchar(40) [unique, not null]
+  kelas_layanan enum('KELAS_1','KELAS_2','KELAS_3','VIP') [not null]
+  tanggal_berlaku date [not null]
+  Note: 'Relasi 1:1 dengan entitas Pasien'
+}
+
+Table jadwal_praktik {
+  id_jadwal int [pk, increment]
+  id_dokter int [not null, ref: > dokter.id_dokter]
+  hari enum('SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU') [not null]
+  jam_mulai time [not null]
+  jam_selesai time [not null]
+  status_aktif boolean [not null, default: true]
+}
+
+Table kunjungan {
+  id_kunjungan int [pk, increment]
+  no_antrean varchar(15) [not null]
+  id_pasien int [not null, ref: > pasien.id_pasien]
+  id_dokter int [not null, ref: > dokter.id_dokter]
+  id_jadwal int [not null, ref: > jadwal_praktik.id_jadwal]
+  tanggal_kunjungan datetime [not null, default: `CURRENT_TIMESTAMP`]
+  keluhan_utama text [not null]
+  diagnosis_utama varchar(200) [null]
+  status_kunjungan enum('MENUNGGU','DIPERIKSA','SELESAI','BATAL') [not null, default: 'MENUNGGU']
+}
+
+Table tindakan_medis {
+  id_tindakan int [pk, increment]
+  kode_tindakan varchar(15) [unique, not null]
+  nama_tindakan varchar(120) [not null]
+  kategori varchar(50) [not null]
+  tarif decimal(12,2) [not null]
+}
+
+Table kunjungan_tindakan {
+  id_kunjungan int [pk, ref: > kunjungan.id_kunjungan]
+  id_tindakan int [pk, ref: > tindakan_medis.id_tindakan]
+  jumlah int [not null, default: 1]
+  catatan varchar(200) [null]
+  subtotal_biaya decimal(12,2) [not null]
+  Note: 'Relasi M:N antara Kunjungan dan Tindakan Medis'
+}
+
+Table obat {
+  id_obat int [pk, increment]
+  kode_obat varchar(15) [unique, not null]
+  nama_obat varchar(120) [not null]
+  bentuk_sediaan varchar(40) [not null]
+  satuan varchar(30) [not null]
+  stok int [not null, default: 0]
+  harga_satuan decimal(12,2) [not null]
+  tanggal_kadaluarsa date [not null]
+}
+
+Table resep {
+  id_resep int [pk, increment]
+  id_kunjungan int [unique, not null, ref: - kunjungan.id_kunjungan]
+  tanggal_resep datetime [not null, default: `CURRENT_TIMESTAMP`]
+  status_tebus enum('BELUM_DITEBUS','SUDAH_DITEBUS','BATAL') [not null, default: 'BELUM_DITEBUS']
+  catatan_apoteker varchar(200) [null]
+}
+
+Table detail_resep {
+  id_resep int [pk, ref: > resep.id_resep]
+  id_obat int [pk, ref: > obat.id_obat]
+  jumlah int [not null]
+  dosis varchar(50) [not null]
+  aturan_pakai varchar(100) [not null]
+  subtotal_obat decimal(12,2) [not null]
+  Note: 'Relasi M:N antara Resep dan Obat'
+}
+
+Table tagihan {
+  id_tagihan int [pk, increment]
+  id_kunjungan int [unique, not null, ref: - kunjungan.id_kunjungan]
+  tanggal_tagihan datetime [not null, default: `CURRENT_TIMESTAMP`]
+  biaya_konsultasi decimal(12,2) [not null, default: 0]
+  biaya_tindakan decimal(12,2) [not null, default: 0]
+  biaya_obat decimal(12,2) [not null, default: 0]
+  total_tagihan decimal(12,2) [not null, default: 0]
+  metode_pembayaran enum('TUNAI','DEBIT','QRIS','ASURANSI') [null]
+  status_pembayaran enum('BELUM_LUNAS','LUNAS','BATAL') [not null, default: 'BELUM_LUNAS']
+}
