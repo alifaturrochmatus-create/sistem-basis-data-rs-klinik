@@ -47,5 +47,5 @@ mongosh < nosql/mongodb_catatan_medis.js
 ## Anggota Kelompok & Pembagian Peran
 | Nama Mahasiswa | NIM | Peran |
 | :--- | :--- | :--- |
-| *(Isi Nama Anggota 1)* | *(Isi NIM 1)* | Analis Data, Perancang ERD & Normalisasi, Dokumentasi |
-| *(Isi Nama Anggota 2 - opsional)* | *(Isi NIM 2)* | Developer SQL, Penguji/QA, Implementasi NoSQL |
+| ALIFATUR ROCHMATUS SHOLECHAH | 2407001 | Analis Data, Perancang ERD & Normalisasi, Dokumentasi |
+| NAFIZ AZ ZAHRA | 2407013 | Developer SQL, Penguji/QA, Implementasi NoSQL |
